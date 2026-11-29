@@ -2,7 +2,7 @@
 
 This guide is a self-hosting recipe; running it creates resources in your
 subscription and requires your own configuration and acceptance checks. The
-current public preview is a separate deployment: its owner confirms merged
+public preview is a separate deployment: its owner confirmed merged
 revision `c0060c7af8bd5a1c748a76b10e7710e35cf051e6` live with the Terra planner
 selected, and verified the package/settings and public HTTPS response with
 asset `index-B5T0Pdlt.js` on 2026-11-16. One earlier synthetic 100-brick
@@ -17,6 +17,10 @@ These examples do not establish broad reliability, correction or vision
 behavior, end-to-end timeout/cleanup, or user acceptance. Private
 Codespaces setup is also unverified; voice is excluded and backlogged across
 modes.
+On 2026-11-29 the public preview was updated to
+`5bd869c245596237534417eec51a0ae5e470c483`: its release metadata and browser
+confirmed voice is unavailable. Azure planning remained enabled; no inference
+was performed as part of this update. Existing browser tabs must reload.
 The owner also confirms hosted Azure is enabled with managed identity, HTTPS
 only, Front Door-only app ingress using the exact Front Door ID and default
 deny, and independent SCM deny-all. These are deployment-owner checks, not a

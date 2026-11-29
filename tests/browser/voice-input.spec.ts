@@ -38,7 +38,7 @@ for (const hosted of [false, true]) {
     await expect(page.locator('#voice-entry')).toHaveCount(0);
     await expect(page.locator('#voice-panel')).toHaveCount(0);
     await expect(page.locator('#brief')).toBeVisible();
-    await expect(page.locator('#image-choose')).toBeVisible();
+    await expect(page.locator('#image-choose')).toBeHidden();
     await expect(page.locator('#plan')).toBeEnabled();
     await page.locator('#brief').fill('A typed blue spaceship with broad wings');
     await expect(page.locator('#brief')).toHaveValue('A typed blue spaceship with broad wings');

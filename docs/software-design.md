@@ -81,7 +81,7 @@ sequenceDiagram
   files and best-effort process-group cleanup, with residual risk after crashes
   or from remaining processes.
 - Azure uses backend managed identity; hosted visitors remain anonymous.
-  Azure owner confirms merged package
+  The Azure owner confirmed on 2026-11-16 that merged package
   `c0060c7af8bd5a1c748a76b10e7710e35cf051e6` live with the selected Terra
   planner, and verified the package/settings and public HTTPS response. Two
   sequential guarded text-only baseline plans ran against the deployed
@@ -274,8 +274,10 @@ latency experiment whose small paired sample showed no end-to-end improvement.
 It is not on this source path and is not a performance baseline or 2x claim.
 The current source integrates operator-configured Compatible AI, voice removal,
 design-consistency fixes and main through #27 (`1acde76`). This is source
-status, not a deployment claim: the Azure evidence above is for the older
-`c0060c7` package, and no deployment of these later changes is established.
+status, not a deployment claim for newer unmerged work. The Azure preview was
+updated to published revision `5bd869c` on 2026-11-29; its voice-unavailable
+UI was verified without inference. The text-inference evidence above is for the
+older `c0060c7` package.
 Live Azure examples and unverified paths are tracked in
 [release evidence](architecture.md#deployment-and-release-evidence).
 
