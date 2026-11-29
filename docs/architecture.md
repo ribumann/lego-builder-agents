@@ -111,8 +111,9 @@ enable BYO. The provider endpoint may be remote, so a submitted brief (and any
 separately consented image) is sent there. No particular commercial provider or
 model has been verified as compatible.
 
-Images are off unless the operator separately enables provider-specific image
-support, and each image request requires user consent. Image metadata is not
+The private Codespaces startup helper enables Copilot images by default unless
+the operator opts out; other provider-specific image support requires explicit
+configuration. Each image request requires user consent. Image metadata is not
 stripped. Do not use identifying or sensitive input. The private Linux image
 path uses temporary files and best-effort process-group cleanup; crashes or
 escaped descendants may leave data behind. Deleting a Codespace removes its
