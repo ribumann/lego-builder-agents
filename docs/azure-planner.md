@@ -155,6 +155,9 @@ Diagnostic decoding is limited to 16 KiB, 128 chunks and one second; its
 These hints distinguish provider failures from the shared application counter;
 they never trigger retries, capacity changes or fallback. Non-streamed provider
 429 is HTTP 429; an already-started NDJSON stream carries a terminal error.
+Image requests also show fixed, sanitized Azure identity, provider and usage
+reservation errors when available; unexpected errors remain generic. These
+messages do not establish that a specific model supports image input.
 At 300 seconds, the request AbortSignal cancels the upstream transport;
 disconnect cancels only that request. Capacity stays held until the adapter
 settles, and a late count admission cannot start cancelled inference. Transport

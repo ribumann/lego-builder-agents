@@ -113,7 +113,7 @@ import { createPublicKey } from 'node:crypto';
 import { createPlanningQuota } from ${JSON.stringify(new URL('../planning-quota.mjs', import.meta.url).href)};
 import { createAzureUsageGate } from ${JSON.stringify(new URL('../azure-usage.mjs', import.meta.url).href)};
 import { createAzureAccessTokenVerifier } from ${JSON.stringify(new URL('../azure-auth.mjs', import.meta.url).href)};
-import { createAzurePlanner, getAzurePlannerDiagnostic } from ${JSON.stringify(new URL('../azure-planner.mjs', import.meta.url).href)};
+import { createAzurePlanner, getAzurePlannerDiagnostic, getAzurePlannerSafeMessage } from ${JSON.stringify(new URL('../azure-planner.mjs', import.meta.url).href)};
 import { createWindowsCopilotJobRunner } from ${JSON.stringify(new URL('../src/windows-copilot-job-runner.mjs', import.meta.url).href)};
 const actualReadFile = fs.readFile;
 const actualMkdtemp = fs.mkdtemp;
@@ -193,6 +193,7 @@ const boundary = (type, entries, details) => new Promise((resolve, reject) => {
 });
 globalThis.azureBoundaries = {
   getAzurePlannerDiagnostic,
+  getAzurePlannerSafeMessage,
   createAzurePlanner(config) {
     azureConfig.push({ type: 'planner', ...config });
     if (process.env.TEST_AZURE_HTTP_ENDPOINT) {
@@ -276,6 +277,7 @@ registerHooks({
     if (url.startsWith('fixture:')) return { format: 'module', shortCircuit: true, source:
       'export const createAzurePlanner = config => globalThis.azureBoundaries.createAzurePlanner(config);' +
       'export const getAzurePlannerDiagnostic = error => globalThis.azureBoundaries.getAzurePlannerDiagnostic(error);' +
+      'export const getAzurePlannerSafeMessage = error => globalThis.azureBoundaries.getAzurePlannerSafeMessage(error);' +
       'export const createAzureUsageGate = config => globalThis.azureBoundaries.createAzureUsageGate(config);' };
     return next(url, context);
   }
@@ -1424,19 +1426,61 @@ test('Azure provider diagnostics survive JSON and NDJSON without exposing upstre
   const server = await startLifecycleServer(t, 'linux', { ...anonymousHostedEnv,
     TEST_AZURE_HTTP_ENDPOINT: `http://127.0.0.1:${address.port}/fixture`,
   });
-  for (const streaming of [false, true]) {
-    const response = await server.azurePost({ Authorization: '', ...(streaming ? ndjson : {}) });
+  for (const [streaming, image] of [[false, false], [true, false], [false, true], [true, true]]) {
+    const body = image ? JSON.stringify({ world: 'space', brief: 'A fixture lighthouse',
+      image: consentedTestImage, imageConsent: true }) : undefined;
+    const response = await server.azurePost({ Authorization: '', ...(streaming ? ndjson : {}) }, body);
     assert.equal(response.status, streaming ? 200 : 429);
     const text = await response.text();
     assert.doesNotMatch(text, /private/);
     const result = streaming ? streamEvents(text).at(-1) : JSON.parse(text);
+    assert.equal(result.error, 'Azure OpenAI rate or quota limit reached. No retry was attempted.');
     assert.deepEqual(result.providerDiagnostic, {
       status: 429, category: 'request-rate-limit', code: '429', details: 'parsed',
       retryAfterSeconds: 60, tokensRemaining: 0,
     });
   }
-  assert.equal(requests, 2, 'Exactly one transport per admitted request, no retries');
-  assert.equal((await (await server.get()).json() as any).publicAllowance.used, 2);
+  assert.equal(requests, 4, 'Exactly one transport per admitted request, no retries');
+  assert.equal((await (await server.get()).json() as any).publicAllowance.used, 4);
+});
+
+test('Azure image reservation errors identify the actual failure without leaking private details', { timeout: 15_000 }, async t => {
+  for (const [state, expected] of [
+    [JSON.stringify({ day: '2026-11-14', count: 50 }), 'Azure daily planning limit reached.'],
+    ['{}', 'Azure planning usage could not be reserved; no model request was sent.'],
+  ]) {
+    const server = await startLifecycleServer(t, 'linux', { ...anonymousHostedEnv, TEST_BUDGET_STATE: state });
+    const body = JSON.stringify({ world: 'space', brief: 'private fixture', image: consentedTestImage, imageConsent: true });
+    const result = await (await server.azurePost({ Authorization: '' }, body)).json() as { error: string };
+    assert.equal(result.error, expected);
+    assert.doesNotMatch(JSON.stringify(result), /private fixture|base64|data:image/);
+    assert.equal((await server.command({})).azureEvents.filter((event: any) => event.type === 'plan').length, 0);
+  }
+});
+
+test('Azure image access denial stays distinct without exposing provider details', { timeout: 15_000 }, async t => {
+  const provider = createHttpServer(async (req, res) => {
+    for await (const _chunk of req) {}
+    res.writeHead(403, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: { code: 'BadRequest', message: 'private provider content' } }));
+  });
+  provider.listen(0, '127.0.0.1');
+  await once(provider, 'listening');
+  t.after(() => {
+    provider.closeAllConnections();
+    return new Promise<void>(resolve => provider.close(() => resolve()));
+  });
+  const address = provider.address();
+  assert.ok(address && typeof address === 'object');
+  const server = await startLifecycleServer(t, 'linux', { ...anonymousHostedEnv,
+    TEST_AZURE_HTTP_ENDPOINT: `http://127.0.0.1:${address.port}/fixture`,
+  });
+  const body = JSON.stringify({ world: 'space', brief: 'private brief',
+    image: consentedTestImage, imageConsent: true });
+  const response = await server.azurePost({ Authorization: '' }, body);
+  const text = await response.text();
+  assert.doesNotMatch(text, /private|data:image/);
+  assert.equal(JSON.parse(text).error, 'Azure OpenAI denied model access. Check the managed identity role and resource configuration.');
 });
 
 test('300-second deadline actually closes Azure and compatible mock HTTP transports without aborting another request', { timeout: 25_000 }, async t => {
@@ -1914,6 +1958,29 @@ test('Copilot images fail closed without a supported platform opt-in before atta
     await server.command(platform === 'win32'
       ? { action: 'job-complete', output: imageJobOutput() } : { action: 'complete', spec: lifecycleSpec });
     assert.equal((await text).status, 200, 'Text-only Copilot remains available');
+  }
+});
+
+test('Codespace startup image default and explicit opt-out reach server status and API guards', { timeout: 30_000 }, async t => {
+  const { configuration }: { configuration: (env: NodeJS.ProcessEnv) => { env: NodeJS.ProcessEnv } } =
+    await import(new URL('../scripts/codespaces.mjs', import.meta.url).href);
+  for (const [operatorValue, enabled] of [[undefined, true], ['0', false]] as const) {
+    const config = configuration({ CODESPACES: 'true', CODESPACE_NAME: 'fixture-space',
+      ...(operatorValue === undefined ? {} : { BRICKLAB_COPILOT_IMAGES: operatorValue }) });
+    const server = await startLifecycleServer(t, 'linux', { BRICKLAB_COPILOT_IMAGES: config.env.BRICKLAB_COPILOT_IMAGES });
+    const status = await (await server.get()).json() as { copilotImages: boolean };
+    assert.equal(status.copilotImages, enabled);
+    const payload = { world: 'space', brief: 'test', image: consentedTestImage };
+    assert.equal((await server.post({}, JSON.stringify(payload))).status, 400, 'Consent is always required');
+    if (!enabled) {
+      assert.equal((await server.post({}, JSON.stringify({ ...payload, imageConsent: true }))).status, 503);
+      assert.equal((await server.command({ action: 'inspect' })).count, 0);
+    } else {
+      const request = server.post({}, JSON.stringify({ ...payload, imageConsent: true }));
+      await server.command({ action: 'started', count: 1 });
+      await server.command({ action: 'complete', spec: lifecycleSpec });
+      assert.equal((await request).status, 200);
+    }
   }
 });
 

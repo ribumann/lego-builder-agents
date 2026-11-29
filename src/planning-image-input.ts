@@ -101,6 +101,7 @@ export function createPlanningImageInput({ container, chooser, privacy, target, 
     const text = labels[getLanguage()];
     const currentTarget = target();
     const currentAzureImages = azureImages();
+    const available = targetAvailable();
     if (resetConsent || previousTarget !== currentTarget || previousCopilotImages !== copilotImages() || previousAzureImages !== currentAzureImages
       || previousCompatibleDestination !== compatibleDestination() || previousCompatibleImages !== compatibleImages()) consent.checked = false;
     previousTarget = currentTarget;
@@ -118,6 +119,8 @@ export function createPlanningImageInput({ container, chooser, privacy, target, 
       ? `${text.copilotDestination} ${text.copilotSession}` : destination;
     chooser.setAttribute('aria-label', text.choose);
     chooser.title = text.choose;
+    chooser.hidden = !available;
+    chooser.disabled = !available;
     element('image-remove').setAttribute('aria-label', text.remove);
     element('image-remove').title = text.remove;
     element('image-chip').hidden = !file && !invalid;
@@ -129,7 +132,7 @@ export function createPlanningImageInput({ container, chooser, privacy, target, 
     element('image-status').textContent = invalid ? text.invalid : file ? text.selected : text.none;
     element('image-consent-text').textContent = text.consent;
     element<HTMLButtonElement>('image-remove').disabled = !file && !invalid;
-    consent.disabled = !file || !targetAvailable();
+    consent.disabled = !file || !available;
   };
   chooser.addEventListener('click', () => fileInput.click());
   element('image-remove').addEventListener('click', () => {

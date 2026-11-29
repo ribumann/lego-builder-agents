@@ -129,10 +129,11 @@ For an interior experiment, select **Try a hollow interior** and request a small
 room with an open doorway. **Cutaway view** reveals the cross-section, but cannot
 make a solid model hollow. Templates ignore the interior preference.
 Image support depends on the server/platform; do not assume it is available.
-Linux/private Codespaces image support is merged but not real-Codespace accepted;
-the operator must opt in first. Each request needs separate consent, and images
-may carry embedded metadata. Typing works without images. Voice input is not
-available in the app; see the [voice backlog](voice-integration.md).
+Linux/private Codespaces image support is not yet real-Codespace accepted.
+The private Codespaces startup helper enables it by default unless the operator
+opts out; other private servers require opt-in. Each request needs separate
+consent, and images may carry embedded metadata. Typing works without images.
+Voice input is not available in the app; see the [voice backlog](voice-integration.md).
 
 **Checkpoint:** separate "the model proposed it" from "the application checked it."
 

@@ -22,6 +22,10 @@ export function getAzurePlannerDiagnostic(error) {
   return error instanceof AzurePlannerError ? error.providerDiagnostic : undefined;
 }
 
+export function getAzurePlannerSafeMessage(error) {
+  return error instanceof AzurePlannerError ? error.message : undefined;
+}
+
 async function providerDiagnostic(response) {
   const diagnostic = { status: response.status,
     category: response.status === 429 ? 'rate-limit' : 'http-error' };

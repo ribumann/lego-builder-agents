@@ -12,7 +12,7 @@ import { resolveSceneSize } from './src/scene-size.mjs';
 import { readCopilotResponse, copilotAuthenticationFailed } from './copilot-output.mjs';
 import { createPlanningCapacity } from './planning-capacity.mjs';
 import { createPlanningQuota } from './planning-quota.mjs';
-import { createAzurePlanner, getAzurePlannerDiagnostic } from './azure-planner.mjs';
+import { createAzurePlanner, getAzurePlannerDiagnostic, getAzurePlannerSafeMessage } from './azure-planner.mjs';
 import { createAzureAccessTokenVerifier, getAzureAuthConfig } from './azure-auth.mjs';
 import { createAzureUsageGate } from './azure-usage.mjs';
 import { createOpenAICompatiblePlanner } from './openai-compatible-planner.mjs';
@@ -688,6 +688,9 @@ const server = http.createServer(async (req, res) => {
           : azureAI && error?.statusCode === 503 ? 503 : 502,
         { error: controller.signal.reason?.name === 'TimeoutError' ? controller.signal.reason.message
           : planningQuarantined ? planningQuarantineMessage
+          : image && azureAI && providerAttempts === 0 && error?.statusCode === 429 ? 'Azure daily planning limit reached.'
+          : image && azureAI && providerAttempts === 0 && error?.statusCode === 503 ? 'Azure planning usage could not be reserved; no model request was sent.'
+          : image && azureAI && getAzurePlannerSafeMessage(error) ? getAzurePlannerSafeMessage(error)
           : image && !(error instanceof GeneratedDesignError) ? 'Image planning failed at the configured provider. Verify image support and server configuration; no image or brief content is included.'
             : safePlanningError(error),
           ...(azureAI && getAzurePlannerDiagnostic(error) ? { providerDiagnostic: getAzurePlannerDiagnostic(error) } : {}),

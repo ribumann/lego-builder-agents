@@ -111,8 +111,9 @@ enable BYO. The provider endpoint may be remote, so a submitted brief (and any
 separately consented image) is sent there. No particular commercial provider or
 model has been verified as compatible.
 
-Images are off unless the operator separately enables provider-specific image
-support, and each image request requires user consent. Image metadata is not
+The private Codespaces startup helper enables Copilot images by default unless
+the operator opts out; other provider-specific image support requires explicit
+configuration. Each image request requires user consent. Image metadata is not
 stripped. Do not use identifying or sensitive input. The private Linux image
 path uses temporary files and best-effort process-group cleanup; crashes or
 escaped descendants may leave data behind. Deleting a Codespace removes its
@@ -147,9 +148,11 @@ learner's setup path.
 **Historical Azure evidence snapshot: 2026-11-16; no new provider acceptance
 test was run for this documentation merge.** The current source incorporates
 BYO, voice removal, design-consistency and merged PR #27 (`1acde76`), but this
-does not establish that the current source is deployed. The existing owner
+does not establish that newer source is deployed. The existing owner
 record identifies the older Azure package `c0060c7af8bd5a1c748a76b10e7710e35cf051e6`
-as live on 2026-11-16. A merge, automated fixture, deployment and real user
+as live on 2026-11-16. On 2026-11-29, the hosted preview was updated to
+published `5bd869c`; release metadata and the voice-unavailable UI were
+verified without an inference request. A merge, automated fixture, deployment and real user
 acceptance are different claims.
 
 | Area | What is established | What is not established |
@@ -158,7 +161,7 @@ acceptance are different claims.
 | Local Copilot | Historical Windows ARM64 candidates completed bounded text and consented synthetic-image requests. | Authentication/inference and manual acceptance on this source revision. |
 | Codespaces | Startup, proxy and diagnostic paths have automated fixture coverage; a fake-provider test covers compatible planning through the private proxy. | Real private forwarding, BYO endpoint inference, device login, image UAT and classroom acceptance. |
 | Compatible AI | A fake OpenAI-compatible endpoint verifies server-side configuration, protected lifecycle and credential secrecy. | Any real provider/model compatibility, live inference, billing behavior or provider data handling. |
-| Azure preview | Existing owner record confirms the older `c0060c7` package/settings live on 2026-11-16 and two text-only baseline UI plans, each one adapter attempt and 3/3 local checks. | Deployment of later source changes; broad reliability, live correction/vision, cancellation, quota denial or timeout cleanup. |
+| Azure preview | Historical `c0060c7` text-plan evidence; `5bd869c` release metadata and voice removal verified on 2026-11-29 without inference. | Newer unpublished source deployment; current inference acceptance, broad reliability, live correction/vision, cancellation, quota denial or timeout cleanup. |
 | Private Linux images | #27 (`1acde76`) adds opt-in private Linux/Codespaces Copilot attachments and per-request consent. | Real Codespace image acceptance and live provider inference; Linux process-group/file cleanup is best-effort. |
 | Voice | Voice was removed from the product UI and planning paths; typed briefs remain available. | A future supported voice integration or real-microphone acceptance. |
 

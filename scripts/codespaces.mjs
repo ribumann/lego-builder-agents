@@ -24,7 +24,8 @@ export function configuration(env = process.env, workspace = root, home = homedi
   const key = createHash('sha256').update(`${resolve(workspace)}:${port}`).digest('hex').slice(0, 20);
   return { port, workspace, state: join(home, '.local', 'state', `bricklab-${key}`),
     env: { ...env, HOST: '127.0.0.1', PORT: String(port), BRICKLAB_CODESPACES: '1',
-      BRICKLAB_COPILOT: '1', BRICKLAB_CODESPACES_STARTUP: '1' } };
+      BRICKLAB_COPILOT: '1', BRICKLAB_COPILOT_IMAGES: env.BRICKLAB_COPILOT_IMAGES ?? '1',
+      BRICKLAB_CODESPACES_STARTUP: '1' } };
 }
 
 async function privateDirectory(path) {
