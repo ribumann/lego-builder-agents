@@ -74,7 +74,9 @@ sequenceDiagram
 
 - The implemented Copilot text route invokes the standalone CLI under the
   server user's account. It is not the Copilot desktop/IDE sign-in. Copilot
-  image requests require a separate private Windows/Linux opt-in. Windows uses
+  image requests require private Windows/Linux support: the Codespaces startup
+  helper enables it by default with an operator opt-out; other servers require
+  a separate opt-in. Windows uses
   process containment and private temporary files; Linux uses private temporary
   files and best-effort process-group cleanup, with residual risk after crashes
   or from remaining processes.
@@ -161,11 +163,13 @@ assistant message with a successful terminal result is eligible for parsing.
 The CLI has model tools, built-in MCPs and repository instructions disabled.
 Windows text/image work requires native executable/Job containment; private
 image attachments additionally require verified owner-only ACLs. Merged #27 adds
-private Linux/Codespaces images with explicit server opt-in and per-request
-consent. Linux process-group termination and temporary-file deletion are
-best-effort, not proof all descendants/data are gone; disposable lab Codespaces
-should be deleted after preserving wanted work. Copilot session sync is a separate
-retention boundary. Real Codespace image acceptance remains unverified.
+private Linux/Codespaces images. The Codespaces startup helper enables them by
+default unless the operator opts out; other servers require explicit opt-in.
+Every image request requires consent. Linux process-group termination and
+temporary-file deletion are best-effort, not proof all descendants/data are
+gone; disposable lab Codespaces should be deleted after preserving wanted work.
+Copilot session sync is a separate retention boundary. Real Codespace image
+acceptance remains unverified.
 
 ## L3: execution and invariants
 

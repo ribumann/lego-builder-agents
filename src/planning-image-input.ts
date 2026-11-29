@@ -118,6 +118,7 @@ export function createPlanningImageInput({ container, chooser, privacy, target, 
       ? `${text.copilotDestination} ${text.copilotSession}` : destination;
     chooser.setAttribute('aria-label', text.choose);
     chooser.title = text.choose;
+    chooser.disabled = !targetAvailable();
     element('image-remove').setAttribute('aria-label', text.remove);
     element('image-remove').title = text.remove;
     element('image-chip').hidden = !file && !invalid;

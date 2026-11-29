@@ -112,10 +112,13 @@ quota. No silent template fallback is made on failure.
 
 Merged PR #27 adds Linux/private Codespaces support as well as the existing
 Windows path. Keep it out of the core lab: real Codespace image acceptance has
-not been completed. Images are off by default and unavailable to public hosted
-Copilot planning. The private server needs both `BRICKLAB_COPILOT=1` and
-`BRICKLAB_COPILOT_IMAGES=1` before startup; selecting a file still requires
-per-request consent and an explicit planning submission.
+not been completed. The private Codespaces startup helper enables Copilot
+images by default; set `BRICKLAB_COPILOT_IMAGES=0` in its startup environment
+to disable them. Other private servers still need both `BRICKLAB_COPILOT=1`
+and `BRICKLAB_COPILOT_IMAGES=1` before startup. Images remain unavailable to
+public hosted Copilot planning. Selecting a file still requires per-request
+consent and an explicit planning submission. Changing startup settings does
+not affect an already running server.
 
 Linux attachments use owner-only, request-owned temporary files and the CLI's
 documented [`--attachment` option](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-programmatic-reference).

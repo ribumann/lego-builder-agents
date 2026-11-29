@@ -92,6 +92,7 @@ test('compatible images stay unavailable without operator vision opt-in', async 
   await expect(page.locator('#choose-local-ai')).toHaveCount(0);
   await page.locator('#choose-compatible').click();
   await page.locator('#media-privacy > summary').click();
+  await expect(page.locator('#image-choose')).toBeDisabled();
   await page.locator('#image-file').setInputFiles(image);
   await expect(page.locator('#image-destination')).toContainText('https://provider.example');
   await expect(page.locator('#image-consent')).toBeDisabled();
@@ -160,6 +161,7 @@ test('Copilot image planning stays unavailable without server opt-in', async ({ 
   await page.goto('/');
   await page.locator('#media-privacy > summary').click();
   await expect(page.locator('#image-provider-details')).toContainText('opted-in private Linux or Windows server');
+  await expect(page.locator('#image-choose')).toBeDisabled();
   await page.locator('#image-file').setInputFiles(image);
   await expect(page.locator('#image-consent')).toBeDisabled();
   await page.locator('#brief-form').evaluate((form: HTMLFormElement) => form.requestSubmit());
@@ -187,6 +189,7 @@ test('Windows Copilot image capability discloses GitHub, requires consent, and r
   });
   await page.goto('/');
   await page.locator('#media-privacy > summary').click();
+  await expect(page.locator('#image-choose')).toBeEnabled();
   for (const language of ['en', 'de', 'fr', 'it', 'es', 'pt']) {
     await page.locator('#language').selectOption(language);
     await expect(page.locator('#image-destination')).toContainText('GitHub');
@@ -280,10 +283,12 @@ test('image disclosure and destination change with language and planner', async 
   await page.locator('#settings').click();
   await page.locator('#choose-compatible').click();
   await expect(page.locator('#image-destination')).toContainText('https://provider.example');
+  await expect(page.locator('#image-choose')).toBeEnabled();
   await expect(page.locator('#image-consent')).not.toBeChecked();
   await page.locator('#image-consent').check();
   await page.locator('#settings').click();
   await page.locator('#choose-local').click();
+  await expect(page.locator('#image-choose')).toBeDisabled();
   await expect(page.locator('#image-consent')).not.toBeChecked();
   await expect(page.locator('#image-consent')).toBeDisabled();
 });

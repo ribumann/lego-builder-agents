@@ -1917,6 +1917,29 @@ test('Copilot images fail closed without a supported platform opt-in before atta
   }
 });
 
+test('Codespace startup image default and explicit opt-out reach server status and API guards', { timeout: 30_000 }, async t => {
+  const { configuration }: { configuration: (env: NodeJS.ProcessEnv) => { env: NodeJS.ProcessEnv } } =
+    await import(new URL('../scripts/codespaces.mjs', import.meta.url).href);
+  for (const [operatorValue, enabled] of [[undefined, true], ['0', false]] as const) {
+    const config = configuration({ CODESPACES: 'true', CODESPACE_NAME: 'fixture-space',
+      ...(operatorValue === undefined ? {} : { BRICKLAB_COPILOT_IMAGES: operatorValue }) });
+    const server = await startLifecycleServer(t, 'linux', { BRICKLAB_COPILOT_IMAGES: config.env.BRICKLAB_COPILOT_IMAGES });
+    const status = await (await server.get()).json() as { copilotImages: boolean };
+    assert.equal(status.copilotImages, enabled);
+    const payload = { world: 'space', brief: 'test', image: consentedTestImage };
+    assert.equal((await server.post({}, JSON.stringify(payload))).status, 400, 'Consent is always required');
+    if (!enabled) {
+      assert.equal((await server.post({}, JSON.stringify({ ...payload, imageConsent: true }))).status, 503);
+      assert.equal((await server.command({ action: 'inspect' })).count, 0);
+    } else {
+      const request = server.post({}, JSON.stringify({ ...payload, imageConsent: true }));
+      await server.command({ action: 'started', count: 1 });
+      await server.command({ action: 'complete', spec: lifecycleSpec });
+      assert.equal((await request).status, 200);
+    }
+  }
+});
+
 test('Linux image request uses an isolated attachment until its managed process closes', { timeout: 30_000 }, async t => {
   const server = await startLifecycleServer(t, 'linux', { BRICKLAB_COPILOT_IMAGES: '1' });
   assert.equal((await (await server.get()).json() as { copilotImages: boolean }).copilotImages, true);

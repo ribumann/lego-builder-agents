@@ -35,6 +35,7 @@ test('Codespace configuration preserves token precedence and forces private prod
   const config = configuration({ ...env, HOST: '0.0.0.0', BRICKLAB_COPILOT: '0' });
   assert.equal(config.env.HOST, '127.0.0.1');
   assert.equal(config.env.BRICKLAB_COPILOT, '1');
+  assert.equal(config.env.BRICKLAB_COPILOT_IMAGES, '1');
   assert.equal(config.env.GH_TOKEN, env.GH_TOKEN);
   assert.equal(config.env.GITHUB_TOKEN, env.GITHUB_TOKEN);
   assert.equal(config.env.BRICKLAB_CODESPACES_STARTUP, '1');
@@ -42,6 +43,12 @@ test('Codespace configuration preserves token precedence and forces private prod
   assert.notEqual(configuration(env).state, configuration({ ...env, PORT: '4174' }).state);
   for (const invalid of [{ CODESPACES: 'false' }, { CODESPACE_NAME: '../no' }, { PORT: '0' }])
     assert.throws(() => configuration({ ...env, ...invalid }));
+});
+
+test('Codespace image default respects explicit operator configuration', () => {
+  for (const value of ['0', '', '1', 'invalid']) {
+    assert.equal(configuration({ ...env, BRICKLAB_COPILOT_IMAGES: value }).env.BRICKLAB_COPILOT_IMAGES, value);
+  }
 });
 
 test('occupied ports fail before install/build and no process is replaced', async t => {
